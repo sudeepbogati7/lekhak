@@ -114,6 +114,14 @@ def set_clipboard(value) -> None:
             _run(["wl-copy", "--type", mime], stdin=data, binary=True)
 
 
+def clipboard_text() -> str | None:
+    """The clipboard's plain text right now (for pastes the listener sees), or None."""
+    r = _run(["wl-paste", "--no-newline", "--type", "text/plain"], binary=True, timeout=1)
+    if not r or r.returncode != 0:
+        return None
+    return r.stdout[:200_000].decode("utf-8", "replace") or None
+
+
 def clip_text(snapshot):
     if isinstance(snapshot, dict) and snapshot.get("type") == "text/plain":
         return base64.b64decode(snapshot["b64"]).decode("utf-8", "replace")

@@ -361,7 +361,7 @@ def cmd_listen(args) -> int:
                 busy.release()
         threading.Thread(target=work, daemon=True).start()
 
-    lst = listener.Listener(cached_triggers, fire)
+    lst = listener.Listener(cached_triggers, fire, paste_source=bridge.clipboard_text)
     paths.write_private(state, json.dumps({"running": True, "pid": os.getpid(), "keyboards": len(kfds), "error": ""}))
     _log(f"listen: watching {len(kfds)} keyboard(s), {len(pfds)} pointer(s)")
     stop = threading.Event()

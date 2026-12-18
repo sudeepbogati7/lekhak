@@ -1,6 +1,6 @@
 """US-layout key codes and the rolling buffer of recently typed characters (memory only, never stored)."""
 
-MAX_BUFFER = 500  # room for a sentence plus a ?(custom instruction)
+MAX_BUFFER = 4000  # a pasted paragraph plus a ?(custom instruction); memory only
 
 KEY = {"ESC": 1, "BACKSPACE": 14, "TAB": 15, "ENTER": 28, "LEFTCTRL": 29, "LEFTSHIFT": 42, "RIGHTSHIFT": 54,
        "LEFTALT": 56, "SPACE": 57, "CAPSLOCK": 58, "KPENTER": 96, "RIGHTCTRL": 97, "RIGHTALT": 100, "HOME": 102,
@@ -36,8 +36,9 @@ class KeyBuffer:
     Ctrl+Backspace or End keeps the model; anything whose effect can't be known (a click, Home, Up/Down, a paste,
     a selection) clears it."""
 
-    def __init__(self, triggers):
+    def __init__(self, triggers, paste_source=None):
         self.triggers = triggers  # callable -> list of enabled trigger words
+        self.paste_source = paste_source  # callable -> current clipboard text (or None), read when you paste
         self.text = ""
         self.cursor = 0
         self.resets = 0  # counts clears, so a caller can tell "typed on" from "clicked/moved away"
@@ -86,7 +87,7 @@ class KeyBuffer:
 
     def _insert(self, ch):
         self.text = self.text[:self.cursor] + ch + self.text[self.cursor:]
-        self.cursor += 1
+        self.cursor += len(ch)
         over = len(self.text) - MAX_BUFFER
         if over > 0:
             self.text = self.text[over:]
@@ -95,6 +96,16 @@ class KeyBuffer:
     def feed(self, code, value, shift=False, ctrl=False, alt=False, meta=False, caps=False):
         if value == 0:
             return None
+        if not alt and not meta and ((ctrl and code == KEY["V"]) or (shift and not ctrl and code == KEY["INSERT"])):
+            # Ctrl+V, Ctrl+Shift+V (terminals) or Shift+Insert: the pasted text is whatever is on the clipboard now.
+            pasted = self.paste_source() if self.paste_source else None
+            if not pasted:
+                self.reset()
+                return None
+            self._insert(pasted)
+            if not self._at_end():
+                return None
+            return self._spec(self.text.rstrip()) or self._word()
         if alt or meta:
             self.reset()
             return None

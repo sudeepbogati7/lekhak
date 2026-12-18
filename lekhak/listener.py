@@ -42,8 +42,8 @@ def discover():
 
 
 class Listener:
-    def __init__(self, triggers, on_trigger, delay=0.5, clock=time.monotonic):
-        self.buffer = keymap.KeyBuffer(triggers)
+    def __init__(self, triggers, on_trigger, delay=0.5, clock=time.monotonic, paste_source=None):
+        self.buffer = keymap.KeyBuffer(triggers, paste_source=paste_source)
         self.on_trigger = on_trigger
         # A typed '?word' waits this long for more keys, so '?reply(…)' or '?fixing' don't fire '?reply'/'?fix'.
         self.delay = delay

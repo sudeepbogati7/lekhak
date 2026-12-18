@@ -93,6 +93,8 @@ hey are you free for the meeting tomorrow at 3? ?reply(say I'm busy until 5 but 
 - If it ever doesn't run (say you clicked inside the text to fix something), press **Super + Alt + W**: text
   ending in `?(…)` is picked up from the box itself.
 
+Pasted text works too: paste a line, type ` ?fix` after it (or paste a line that already ends in `?fix`).
+
 Where it works and what it replaces:
 
 - **Apps and websites:** everything before the cursor in that box (in a very long document, just the current line).
@@ -173,8 +175,9 @@ once. Being in that group lets any program running as you read the keyboard, not
 not, install with `--no-auto` and use only the hotkey.
 
 **What Lekhak keeps.**
-- Only the last ~500 typed characters, in memory, to spot a trigger. They're cleared on Enter, Tab, Esc, the
-  arrow keys or a click, and never written anywhere.
+- Only the text you've just typed or pasted into the current line (up to 4,000 characters), in memory, to spot
+  a trigger. When you paste, Lekhak reads the clipboard at that moment so pasted text counts too. It's cleared on
+  Enter, Tab, Esc, Up/Down, Home or a click, and never written anywhere.
 - The text you ask it to work on goes to the AI provider you chose, and nowhere else.
 - Recent results stay on your machine for the dashboard's *Recent* list (the last 50).
 - `~/.local/state/lekhak/lekhak.log` records events, such as which app and how many characters, never your text.
