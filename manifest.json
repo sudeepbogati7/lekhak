@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "sodeep.lekhak",
   "name": "Lekhak",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "sodeep",
   "license": "MIT",
   "description": "AI writing help in any app: select text, press Super+Alt+W, pick Fix, Formal, Shorten and more. Uses Claude Code, Codex, or your Gemini/Groq/OpenAI/OpenRouter keys.",
