@@ -1,3 +1,4 @@
+import re
 import copy, json
 from . import paths
 
@@ -107,16 +108,45 @@ def find_template(cfg: dict, trigger: str):
     return None
 
 
+MAX_INSTRUCTION = 300
+# '?(anything)' or '?template(extra)' at the very end of the text.
+SPEC_AT_END = re.compile(r"\?([A-Za-z0-9-]*)\(([^()\n]{1,%d})\)$" % MAX_INSTRUCTION)
+_REPLY_WORDS = ("reply", "respond", "answer", "write back", "write a reply", "draft a reply")
+
+
+def resolve(cfg: dict, spec: str):
+    """Turn what follows '?' into a template: 'fix', '(make it rhyme)' or 'formal(mention Friday)'.
+    Returns None when nothing enabled matches."""
+    spec = (spec or "").strip()
+    m = re.fullmatch(r"([A-Za-z0-9-]*)\(([^()\n]*)\)", spec)
+    if not m:
+        t = find_template(cfg, spec) if spec and spec.replace("-", "").isalnum() else None
+        return t if t and t.get("enabled", True) else None
+    name, extra = m.group(1), " ".join(m.group(2).split())[:MAX_INSTRUCTION]
+    if not extra:
+        return None
+    if not name:
+        below = extra.lower().startswith(_REPLY_WORDS)
+        return {"trigger": "custom", "label": "Custom instruction", "mode": "below" if below else "replace",
+                "prompt": extra, "enabled": True}
+    t = find_template(cfg, name)
+    if not t or not t.get("enabled", True):
+        return None
+    return dict(t, prompt=f"{t.get('prompt', '')} Also follow this instruction from me: {extra}")
+
+
 def split_trigger(cfg: dict, text: str):
-    """'hey u ?fix' -> ('hey u', fix-template). Only enabled templates match."""
+    """'hey u ?fix' -> ('hey u', fix-template); also '?(instruction)' and '?fix(extra)'.
+    Only enabled templates match."""
     stripped = text.rstrip()
+    m = SPEC_AT_END.search(stripped)
+    if m:
+        t = resolve(cfg, stripped[m.start() + 1:])
+        return (stripped[:m.start()].rstrip(), t) if t else (text, None)
     idx = stripped.rfind("?")
     if idx < 0:
         return text, None
-    word = stripped[idx + 1:]
-    if not word or not word.replace("-", "").isalnum():
-        return text, None
-    t = find_template(cfg, word)
-    if not t or not t.get("enabled", True):
+    t = resolve(cfg, stripped[idx + 1:])
+    if not t:
         return text, None
     return stripped[:idx].rstrip(), t

@@ -25,7 +25,7 @@ def handle(trigger: str, typed: str, generation, since=None) -> dict | None:
     cfg = config.load()
     if not cfg.get("enabled", True) or not cfg.get("autoTrigger", True):
         return None
-    template = config.find_template(cfg, trigger)
+    template = config.resolve(cfg, trigger)
     if not template or not template.get("enabled", True):
         return None
     gen0 = generation()

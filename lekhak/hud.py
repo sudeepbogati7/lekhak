@@ -7,10 +7,10 @@ PLUGIN_ID = "sodeep.lekhak"
 WORKING = {"fix": "Fixing grammar", "rewrite": "Rewriting", "formal": "Making it formal", "casual": "Making it casual",
            "short": "Shortening", "bullets": "Making bullet points", "ask": "Thinking", "reply": "Writing a reply",
            "explain": "Explaining", "en": "Translating to English",
-           "prompt": "Improving the prompt"}
+           "prompt": "Improving the prompt", "custom": "Working on it"}
 DONE = {"fix": "Fixed", "rewrite": "Rewritten", "formal": "Made formal", "casual": "Made casual", "short": "Shortened",
         "bullets": "Bullet points ready", "ask": "Answered", "reply": "Reply written", "explain": "Explained",
-        "en": "Translated", "prompt": "Prompt improved"}
+        "en": "Translated", "prompt": "Prompt improved", "custom": "Done"}
 
 
 def working_title(template: dict) -> str:

@@ -187,7 +187,7 @@ def cmd_apply(args) -> int:
         _out({"ok": False, "error": "That text is no longer available. Press the hotkey again."})
         return 1
     cfg = config.load()
-    template = config.find_template(cfg, args.trigger)
+    template = config.resolve(cfg, args.trigger)
     if not template:
         _out({"ok": False, "error": f"No template '{args.trigger}'"})
         return 1
@@ -244,7 +244,7 @@ def cmd_cancel(args) -> int:
 
 def cmd_run(args) -> int:
     cfg = config.load()
-    template = config.find_template(cfg, args.trigger)
+    template = config.resolve(cfg, args.trigger)
     if not template:
         _out({"ok": False, "error": f"No template '{args.trigger}'"})
         return 1

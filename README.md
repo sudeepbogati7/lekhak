@@ -69,6 +69,26 @@ Write your text, then a space and a trigger at the end, like `?fix`. There's not
 | `?en` | Translates to English | `मलाई भोक लाग्यो ?en` → `I'm hungry.` |
 | `?prompt` | Turns a rough request into a clear AI prompt | see the example at the top |
 
+#### Say exactly what you want: `?(…)`
+
+Put your own instruction in brackets instead of a trigger word:
+
+```
+the server is down again and nobody knows why ?(make it sound like a pirate)
+   →   Arr, the server be down again, and not a soul aboard knows why!
+
+hey are you free for the meeting tomorrow at 3? ?reply(say I'm busy until 5 but can do 5:30)
+   →   (added below) Hey! I'm busy until 5 tomorrow, so 3 won't work for me, but I can do 5:30 if that works for you.
+```
+
+- `?(instruction)` does anything you write to the text before it. It replaces the text, unless the instruction
+  starts with *reply*, *respond* or *answer*: then the result is added below, so the original message stays.
+- `?trigger(extra)` runs a template with your extra wish added, like `?formal(sign it Sudeep)` or
+  `?short(keep the dates)`.
+- It runs as soon as you type the closing `)`. Instructions can be up to 300 characters, on one line.
+- Plain triggers like `?fix` wait half a second after you stop typing, so typing `(` right after one turns it
+  into `?fix(…)` instead.
+
 Where it works and what it replaces:
 
 - **Apps and websites:** everything before the cursor in that box (in a very long document, just the current line).
@@ -88,6 +108,8 @@ Undo with **Ctrl+Z**, like any paste.
 | Select text in a terminal → **Super + Alt + W** | Copies the result (terminal output can't be edited) |
 
 In the picker: **1–9** pick a template, type to filter, **↑ ↓** then **Enter** to choose, **Esc** to cancel.
+If what you type matches no template, **Enter** uses it as your own instruction ("translate to Nepali",
+"make it a haiku"…). Text ending in `?(…)` or `?trigger(…)` also works with the hotkey.
 
 **Preview before replacing** (a switch on the dashboard) shows the result first:
 **Enter** replace, **C** copy, **R** try again, **Esc** cancel.
@@ -147,7 +169,7 @@ once. Being in that group lets any program running as you read the keyboard, not
 not, install with `--no-auto` and use only the hotkey.
 
 **What Lekhak keeps.**
-- Only the last ~200 typed characters, in memory, to spot a trigger. They're cleared on Enter, Tab, Esc, the
+- Only the last ~500 typed characters, in memory, to spot a trigger. They're cleared on Enter, Tab, Esc, the
   arrow keys or a click, and never written anywhere.
 - The text you ask it to work on goes to the AI provider you chose, and nowhere else.
 - Recent results stay on your machine for the dashboard's *Recent* list (the last 50).

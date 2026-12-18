@@ -40,9 +40,13 @@ def discover():
 
 
 class Listener:
-    def __init__(self, triggers, on_trigger):
+    def __init__(self, triggers, on_trigger, delay=0.5, clock=time.monotonic):
         self.buffer = keymap.KeyBuffer(triggers)
         self.on_trigger = on_trigger
+        # A typed '?word' waits this long for more keys, so '?reply(…)' or '?fixing' don't fire '?reply'/'?fix'.
+        self.delay = delay
+        self.clock = clock
+        self.pending = None  # (trigger, text, deadline)
         self.mods = set()
         self.caps = False
         self.generation = 0  # bumps on every user key or click; lets a running fix see the user moved on
@@ -69,23 +73,40 @@ class Listener:
             return
         if value:
             self.generation += 1
+            self.pending = None  # more typing after '?word': not a finished trigger (yet)
         m = self.mods
         hit = self.buffer.feed(code, value,
                                shift=bool(m & {K["LEFTSHIFT"], K["RIGHTSHIFT"]}),
                                ctrl=bool(m & {K["LEFTCTRL"], K["RIGHTCTRL"]}),
                                alt=bool(m & {K["LEFTALT"], K["RIGHTALT"]}),
                                meta=bool(m & {K["LEFTMETA"], K["RIGHTMETA"]}), caps=self.caps)
-        if hit:
-            text = self.buffer.text
-            self.buffer.reset()
-            self.on_trigger(hit, text)
+        if hit and "(" in hit:
+            self._fire(hit, self.buffer.text)
+        elif hit:
+            self.pending = (hit, self.buffer.text, self.clock() + self.delay)
+
+    def _fire(self, trigger, text):
+        self.pending = None
+        self.buffer.reset()
+        self.on_trigger(trigger, text)
+
+    def tick(self):
+        """Fire a waiting '?word' once no key has followed it for `delay` seconds."""
+        if self.pending and self.clock() >= self.pending[2]:
+            trigger, text, _ = self.pending
+            self._fire(trigger, text)
+
+    def _timeout(self):
+        if not self.pending:
+            return 0.5
+        return max(0.0, min(0.5, self.pending[2] - self.clock()))
 
     def loop(self, kbd_fds, pointer_fds, stop: threading.Event):
         fds = list(kbd_fds) + list(pointer_fds)
         pointers = set(pointer_fds)
         pending = {fd: b"" for fd in fds}
         while not stop.is_set() and fds:
-            ready, _, _ = select.select(fds, [], [], 0.5)
+            ready, _, _ = select.select(fds, [], [], self._timeout())
             for fd in ready:
                 try:
                     chunk = os.read(fd, EVENT_SIZE * 64)
@@ -103,6 +124,7 @@ class Listener:
                     _, _, etype, code, value = struct.unpack_from(EVENT_FMT, data, off)
                     if etype == EV_KEY:
                         self.handle(code, value, pointer=fd in pointers)
+            self.tick()
         return fds
 
 

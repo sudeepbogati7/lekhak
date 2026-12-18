@@ -113,6 +113,13 @@ Item {
     applyProc.running = true
   }
 
+  // Typed text that matches no template becomes a one-off instruction: "make it sound like a pirate".
+  function chooseInstruction(text) {
+    var instr = String(text || "").replace(/[()\n]/g, " ").replace(/\s+/g, " ").trim().slice(0, 300)
+    if (!instr) return
+    root.choose({ trigger: "(" + instr + ")", label: instr })
+  }
+
   function move(delta) {
     var n = root.filtered.length
     if (n === 0) return
@@ -215,7 +222,8 @@ Item {
           } else if (k === Qt.Key_Down || k === Qt.Key_Tab) {
             root.move(1)
           } else if (k === Qt.Key_Return || k === Qt.Key_Enter) {
-            root.choose(root.filtered[root.selectedIndex])
+            if (root.filtered.length === 0) root.chooseInstruction(root.filterText)
+            else root.choose(root.filtered[root.selectedIndex])
           } else if (!root.filterText && k >= Qt.Key_1 && k <= Qt.Key_9) {
             var i = k - Qt.Key_1
             if (i < root.filtered.length) root.choose(root.filtered[i])

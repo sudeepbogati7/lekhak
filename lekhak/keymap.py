@@ -1,6 +1,6 @@
 """US-layout key codes and the rolling buffer of recently typed characters (memory only, never stored)."""
 
-MAX_BUFFER = 200
+MAX_BUFFER = 500  # room for a sentence plus a ?(custom instruction)
 
 KEY = {"ESC": 1, "BACKSPACE": 14, "TAB": 15, "ENTER": 28, "LEFTCTRL": 29, "LEFTSHIFT": 42, "RIGHTSHIFT": 54,
        "LEFTALT": 56, "SPACE": 57, "CAPSLOCK": 58, "KPENTER": 96, "RIGHTCTRL": 97, "RIGHTALT": 100, "HOME": 102,
@@ -29,7 +29,8 @@ RESET_KEYS = {KEY[k] for k in ("ENTER", "KPENTER", "TAB", "ESC", "HOME", "END", 
 
 
 class KeyBuffer:
-    """Feed key events; returns a trigger name when the text typed so far ends with '?<trigger>'."""
+    """Feed key events; returns a trigger name when the text typed so far ends with '?<trigger>', or the
+    whole spec ('(make it rhyme)', 'formal(add a greeting)') when it ends with '?(…)' / '?trigger(…)'."""
 
     def __init__(self, triggers):
         self.triggers = triggers  # callable -> list of enabled trigger words
@@ -59,6 +60,11 @@ class KeyBuffer:
         if caps and ch.isalpha():
             ch = ch.swapcase()
         self.text = (self.text + ch)[-MAX_BUFFER:]
+        if ch == ")":
+            from .config import SPEC_AT_END
+            m = SPEC_AT_END.search(self.text)
+            if m and (not m.group(1) or m.group(1) in self.triggers()):
+                return self.text[m.start() + 1:]  # '(instruction)' or 'template(extra)'
         idx = self.text.rfind("?")
         if idx >= 0:
             word = self.text[idx + 1:]

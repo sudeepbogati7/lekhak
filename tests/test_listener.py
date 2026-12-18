@@ -165,7 +165,7 @@ class GroupReexecTests(TempEnv):
 
 class TypedSinceTests(TempEnv):
     def test_reports_text_typed_after_trigger_until_a_click(self):
-        lst = listener.Listener(lambda: ["fix"], lambda t, x: None)
+        lst = listener.Listener(lambda: ["fix"], lambda t, x: None, delay=0)
         def typed(s):
             for ch in s:
                 code, shift = keymap.CHAR_TO_KEY[ch]
@@ -173,6 +173,7 @@ class TypedSinceTests(TempEnv):
                 lst.handle(code, 1); lst.handle(code, 0)
                 if shift: lst.handle(K["LEFTSHIFT"], 0)
         typed("teh?fix")
+        lst.tick()  # the trigger fires once no key follows it
         since = lst.since_trigger()
         self.assertEqual(since(), "")
         typed(" more")
