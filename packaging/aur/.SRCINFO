@@ -1,6 +1,6 @@
 pkgbase = lekhak
 	pkgdesc = AI writing help for Omarchy: type ?fix (or ?formal, ?prompt…) anywhere to fix text in place, using Claude Code, Codex, Gemini, Groq, OpenAI or OpenRouter
-	pkgver = 1.1.1
+	pkgver = 1.1.2
 	pkgrel = 1
 	url = https://github.com/sudeepbogati7/lekhak
 	install = lekhak.install
@@ -16,7 +16,7 @@ pkgbase = lekhak
 	optdepends = gnome-keyring: keyring service for API keys
 	optdepends = claude-code: use your Claude subscription
 	optdepends = openai-codex: use your ChatGPT subscription via Codex
-	source = lekhak-1.1.1.tar.gz::https://github.com/sudeepbogati7/lekhak/archive/refs/tags/v1.1.1.tar.gz
-	sha256sums = caba9c6dec91bc0d30408147d67f1f4ed5793e6769ef696edecdecad4ab30d11
+	source = lekhak-1.1.2.tar.gz::https://github.com/sudeepbogati7/lekhak/archive/refs/tags/v1.1.2.tar.gz
+	sha256sums = d00c78b4bcddb39e50f1ce199d0660c68f354080737cc6390d886f6b3c8b3378
 
 pkgname = lekhak
