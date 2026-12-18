@@ -26,7 +26,7 @@
   "dash.activity": "Activity",
   "dash.top": "Top templates",
   "dash.recent": "Recent",
-  "dash.noRecent": "Nothing yet. Select text anywhere and press Super+Alt+W.",
+  "dash.noRecent": "Nothing yet. Type ?fix at the end of any text, or select text and press Super+Alt+W.",
   "dash.copied": "Copied",
   "dash.templates": "Templates",
   "dash.providers": "Providers",
@@ -67,5 +67,5 @@
   "tmpl.done": "Done",
   "dash.auto": "Fix as I type (?fix)",
   "dash.autoOff": "Type ?fix anywhere to fix the text before it.",
-  "dash.autoNeedsAccess": "Needs keyboard access. In a terminal run:  sudo usermod -aG input $USER  then log out and back in."
+  "dash.autoNeedsAccess": "Needs keyboard access. Run the Lekhak install.sh (or lekhak-setup) again; it asks for your password once."
 }
