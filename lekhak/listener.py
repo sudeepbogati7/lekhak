@@ -62,7 +62,7 @@ class Listener:
     def handle(self, code, value, pointer=False):
         if pointer:
             if BTN_MIN <= code <= BTN_MAX and value == 1:
-                self.buffer.reset()
+                self.buffer.click()
                 self.generation += 1
             return
         if code in (K["LEFTSHIFT"], K["RIGHTSHIFT"], K["LEFTCTRL"], K["RIGHTCTRL"], K["LEFTALT"], K["RIGHTALT"],

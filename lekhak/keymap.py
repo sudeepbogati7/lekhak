@@ -39,6 +39,8 @@ class KeyBuffer:
     def __init__(self, triggers, paste_source=None):
         self.triggers = triggers  # callable -> list of enabled trigger words
         self.paste_source = paste_source  # callable -> current clipboard text (or None), read when you paste
+        self.in_manager = False  # Omarchy's clipboard manager (Super+Ctrl+V) is open: keys go to it, not the box
+        self.deferred_paste = False  # an entry was picked there; its text lands in the box
         self.text = ""
         self.cursor = 0
         self.resets = 0  # counts clears, so a caller can tell "typed on" from "clicked/moved away"
@@ -47,6 +49,23 @@ class KeyBuffer:
         self.text = ""
         self.cursor = 0
         self.resets += 1
+
+    def click(self):
+        """A mouse click: in the clipboard manager it picks an entry; anywhere else the cursor may have moved."""
+        if self.in_manager:
+            self.in_manager, self.deferred_paste = False, True
+        else:
+            self.reset()
+
+    def _paste(self):
+        pasted = self.paste_source() if self.paste_source else None
+        if not pasted:
+            self.reset()
+            return None
+        self._insert(pasted)
+        if not self._at_end():
+            return None
+        return self._spec(self.text.rstrip()) or self._word()
 
     # ---- detection (only with the cursor at the end of the text) ----
 
@@ -96,16 +115,25 @@ class KeyBuffer:
     def feed(self, code, value, shift=False, ctrl=False, alt=False, meta=False, caps=False):
         if value == 0:
             return None
-        if not alt and not meta and ((ctrl and code == KEY["V"]) or (shift and not ctrl and code == KEY["INSERT"])):
-            # Ctrl+V, Ctrl+Shift+V (terminals) or Shift+Insert: the pasted text is whatever is on the clipboard now.
-            pasted = self.paste_source() if self.paste_source else None
-            if not pasted:
-                self.reset()
-                return None
-            self._insert(pasted)
-            if not self._at_end():
-                return None
-            return self._spec(self.text.rstrip()) or self._word()
+        if self.in_manager:
+            if code == KEY["ESC"]:
+                self.in_manager = False
+            elif code in (KEY["ENTER"], KEY["KPENTER"]):
+                self.in_manager, self.deferred_paste = False, True
+            return None
+        if self.deferred_paste:
+            self.deferred_paste = False
+            self._paste()  # the clipboard now holds the entry the manager pasted
+        if meta and ctrl and code == KEY["V"] and not alt:
+            self.in_manager = True
+            return None
+        if not alt and ((ctrl and not meta and code == KEY["V"]) or (meta and not ctrl and code == KEY["V"])
+                        or (shift and not ctrl and not meta and code == KEY["INSERT"])):
+            # Ctrl+V, Ctrl+Shift+V (terminals), Super+V (Omarchy's universal paste) or Shift+Insert:
+            # the pasted text is whatever is on the clipboard now.
+            return self._paste()
+        if meta and not ctrl and not alt and code == KEY["C"]:
+            return None  # Omarchy's universal copy changes nothing
         if alt or meta:
             self.reset()
             return None

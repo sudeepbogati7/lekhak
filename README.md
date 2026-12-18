@@ -93,7 +93,8 @@ hey are you free for the meeting tomorrow at 3? ?reply(say I'm busy until 5 but 
 - If it ever doesn't run (say you clicked inside the text to fix something), press **Super + Alt + W**: text
   ending in `?(…)` is picked up from the box itself.
 
-Pasted text works too: paste a line, type ` ?fix` after it (or paste a line that already ends in `?fix`).
+Pasted text works too: paste a line (Super + V, Ctrl + V, Ctrl + Shift + V, or pick it from the clipboard
+manager with Super + Ctrl + V), then type ` ?fix` after it, or paste a line that already ends in `?fix`.
 
 Where it works and what it replaces:
 

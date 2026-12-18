@@ -65,3 +65,46 @@ class PasteTests(TempEnv):
             if shift: lst.handle(K["LEFTSHIFT"], 0)
         lst.tick()
         self.assertEqual(fired, [("fix", "teh cat ?fix")])
+
+
+class OmarchyPasteTests(TempEnv):
+    """Omarchy pastes with Super+V and has a clipboard manager on Super+Ctrl+V."""
+    def setUp(self):
+        super().setUp()
+        self.clip = ["i has went to market"]
+        self.buf = keymap.KeyBuffer(lambda: ["fix"], paste_source=lambda: self.clip[0])
+
+    def type(self, s):
+        hit = None
+        for ch in s:
+            code, shift = keymap.CHAR_TO_KEY[ch]
+            hit = self.buf.feed(code, 1, shift=shift) or hit
+        return hit
+
+    def test_super_v_is_a_paste(self):
+        self.buf.feed(K["V"], 1, meta=True)
+        self.assertEqual(self.type(" ?fix"), "fix")
+        self.assertEqual(self.buf.text, "i has went to market ?fix")
+
+    def test_super_c_keeps_text(self):
+        self.type("abc")
+        self.buf.feed(K["C"], 1, meta=True)
+        self.assertEqual(self.buf.text, "abc")
+
+    def test_clipboard_manager_pick_then_type(self):
+        self.type("x")
+        self.buf.feed(K["V"], 1, meta=True, ctrl=True)   # opens Omarchy's clipboard manager
+        self.type("mark")                                 # filtering inside the panel, not the text box
+        self.buf.feed(K["DOWN"], 1)
+        self.clip[0] = "chosen entry"                     # the manager puts the pick on the clipboard
+        self.buf.feed(K["ENTER"], 1)                      # …and pastes it into the box
+        self.assertEqual(self.type(" ?fix"), "fix")
+        self.assertEqual(self.buf.text, "xchosen entry ?fix")
+
+    def test_clipboard_manager_cancelled(self):
+        self.type("ab")
+        self.buf.feed(K["V"], 1, meta=True, ctrl=True)
+        self.type("zz")
+        self.buf.feed(K["ESC"], 1)
+        self.type("c")
+        self.assertEqual(self.buf.text, "abc")
