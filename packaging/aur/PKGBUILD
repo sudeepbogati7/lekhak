@@ -13,7 +13,7 @@ optdepends=('libsecret: store Gemini/Groq/OpenAI/OpenRouter API keys in the keyr
             'openai-codex: use your ChatGPT subscription via Codex')
 install=lekhak.install
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('SKIP')
+sha256sums=('f573854cd3955f88a34ec6b1fbbb9aa7baf934e41694338a0fc34840d7007ea5')
 
 check() {
   cd "$pkgname-$pkgver"
