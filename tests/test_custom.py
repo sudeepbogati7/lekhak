@@ -132,3 +132,83 @@ class CustomFlowTests(TempEnv):
         with mock.patch("lekhak.router.run", return_value=OK) as r:
             run_cli("apply", cid, "(make it a haiku)")
         self.assertEqual(r.call_args.args[1]["prompt"], "make it a haiku")
+
+
+class EditingWhileTypingTests(TempEnv):
+    """Fixing a typo in the instruction (arrows, Ctrl+Backspace) must not lose the ?( … )."""
+    def setUp(self):
+        super().setUp()
+        self.buf = keymap.KeyBuffer(lambda: ["fix", "reply"])
+
+    def type(self, s):
+        hit = None
+        for ch in s:
+            code, shift = keymap.CHAR_TO_KEY[ch]
+            hit = self.buf.feed(code, 1, shift=shift) or hit
+        return hit
+
+    def key(self, name, n=1, **mods):
+        hit = None
+        for _ in range(n):
+            hit = self.buf.feed(K[name], 1, **mods) or hit
+        return hit
+
+    def test_fix_typo_with_arrows_then_end(self):
+        self.assertIsNone(self.type("x ?(reply with i wil review"))
+        self.key("LEFT", 7)            # cursor after "wil"
+        self.type("l")
+        self.assertIsNone(self.key("END"))
+        self.assertEqual(self.type(")"), "(reply with i will review)")
+
+    def test_closing_bracket_typed_then_typo_fixed_fires_on_return_to_end(self):
+        self.type("x ?(reply wiht me)")  # fired here in real life; pretend user ignores and fixes:
+        self.buf = keymap.KeyBuffer(lambda: ["fix"])
+        self.buf.text, self.buf.cursor = "x ?(reply wiht me)", len("x ?(reply wiht me)")
+        self.key("LEFT", 4)            # after "wiht"
+        self.key("BACKSPACE", 2)
+        self.type("th")
+        self.assertEqual(self.key("RIGHT", 4), "(reply with me)")
+
+    def test_space_after_bracket_fires(self):
+        self.buf.text, self.buf.cursor = "x ?(be nice)", len("x ?(be nice)")
+        self.assertEqual(self.type(" "), "(be nice)")
+
+    def test_ctrl_backspace_deletes_word_not_everything(self):
+        self.type("x ?(reply wiht")
+        self.key("BACKSPACE", ctrl=True)
+        self.assertEqual(self.buf.text, "x ?(reply ")
+        self.assertEqual(self.type("with me)"), "(reply with me)")
+
+    def test_ctrl_c_keeps_buffer_but_ctrl_v_clears(self):
+        self.type("abc")
+        self.key("C", ctrl=True)
+        self.assertEqual(self.buf.text, "abc")
+        self.key("V", ctrl=True)
+        self.assertEqual(self.buf.text, "")
+
+    def test_shift_arrow_selection_clears(self):
+        self.type("abc")
+        self.key("LEFT", shift=True)
+        self.assertEqual(self.buf.text, "")
+
+    def test_typing_mid_buffer_never_fires_word_trigger(self):
+        self.type("hello world")
+        self.key("LEFT", 6)
+        self.assertIsNone(self.type(" ?fix"))
+
+    def test_retype_trigger_after_backspace(self):
+        self.type("hello ?fxi")
+        self.key("BACKSPACE", 2)
+        self.assertEqual(self.type("ix"), "fix")
+
+    def test_switch_trigger_with_backspace(self):
+        self.assertEqual(self.type("hello ?fix"), "fix")   # listener would wait 0.5s; user keeps editing:
+        self.key("BACKSPACE", 3)
+        self.assertEqual(self.type("reply"), "reply")
+        self.assertEqual(self.buf.text, "hello ?reply")
+
+    def test_backspace_onto_complete_trigger_counts(self):
+        self.type("hello ?fixx")
+        self.assertEqual(self.key("BACKSPACE"), "fix")
+        self.buf.text, self.buf.cursor = "x ?(be nice))", len("x ?(be nice))")
+        self.assertEqual(self.key("BACKSPACE"), "(be nice)")

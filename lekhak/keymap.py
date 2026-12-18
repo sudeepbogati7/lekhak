@@ -29,27 +29,126 @@ RESET_KEYS = {KEY[k] for k in ("ENTER", "KPENTER", "TAB", "ESC", "HOME", "END", 
 
 
 class KeyBuffer:
-    """Feed key events; returns a trigger name when the text typed so far ends with '?<trigger>', or the
-    whole spec ('(make it rhyme)', 'formal(add a greeting)') when it ends with '?(…)' / '?trigger(…)'."""
+    """A model of the text just typed and where the cursor is in it, kept in memory only.
+
+    feed() returns a trigger name when the text ends with '?<trigger>', or the whole spec ('(make it rhyme)',
+    'formal(add a greeting)') when it ends with '?(…)' / '?trigger(…)'. Editing with Backspace, the arrow keys,
+    Ctrl+Backspace or End keeps the model; anything whose effect can't be known (a click, Home, Up/Down, a paste,
+    a selection) clears it."""
 
     def __init__(self, triggers):
         self.triggers = triggers  # callable -> list of enabled trigger words
         self.text = ""
+        self.cursor = 0
         self.resets = 0  # counts clears, so a caller can tell "typed on" from "clicked/moved away"
 
     def reset(self):
         self.text = ""
+        self.cursor = 0
         self.resets += 1
+
+    # ---- detection (only with the cursor at the end of the text) ----
+
+    def _spec(self, text):
+        from .config import SPEC_AT_END
+        m = SPEC_AT_END.search(text)
+        if m and (not m.group(1) or m.group(1) in self.triggers()):
+            return text[m.start() + 1:]  # '(instruction)' or 'template(extra)'
+        return None
+
+    def _word(self):
+        idx = self.text.rfind("?")
+        if idx >= 0:
+            word = self.text[idx + 1:]
+            if word and word in self.triggers():
+                return word
+        return None
+
+    def _at_end(self):
+        return self.cursor == len(self.text)
+
+    # ---- editing helpers ----
+
+    def _word_start(self, pos):
+        while pos > 0 and self.text[pos - 1] == " ":
+            pos -= 1
+        while pos > 0 and self.text[pos - 1] != " ":
+            pos -= 1
+        return pos
+
+    def _word_end(self, pos):
+        n = len(self.text)
+        while pos < n and self.text[pos] == " ":
+            pos += 1
+        while pos < n and self.text[pos] != " ":
+            pos += 1
+        return pos
+
+    def _insert(self, ch):
+        self.text = self.text[:self.cursor] + ch + self.text[self.cursor:]
+        self.cursor += 1
+        over = len(self.text) - MAX_BUFFER
+        if over > 0:
+            self.text = self.text[over:]
+            self.cursor = max(0, self.cursor - over)
 
     def feed(self, code, value, shift=False, ctrl=False, alt=False, meta=False, caps=False):
         if value == 0:
             return None
-        if ctrl or alt or meta:
+        if alt or meta:
             self.reset()
             return None
-        if code == KEY["BACKSPACE"]:
-            self.text = self.text[:-1]
+        if ctrl:
+            if code == KEY["C"] or code == KEY["INSERT"]:
+                return None  # copy changes nothing
+            if code == KEY["BACKSPACE"] and not shift:
+                start = self._word_start(self.cursor)
+                self.text = self.text[:start] + self.text[self.cursor:]
+                self.cursor = start
+                return self._after_delete()
+            if code in (KEY["LEFT"], KEY["RIGHT"]) and not shift:
+                if code == KEY["LEFT"]:
+                    if self.cursor == 0:
+                        self.reset()
+                    else:
+                        self.cursor = self._word_start(self.cursor)
+                    return None
+                if self._at_end():
+                    self.reset()
+                    return None
+                self.cursor = self._word_end(self.cursor)
+                return self._spec(self.text.rstrip()) if self._at_end() else None
+            self.reset()  # paste, undo, select-all…: the text is no longer known
             return None
+        if code == KEY["BACKSPACE"]:
+            if self.cursor == 0:
+                self.text = self.text  # deleting text from before the buffer: the buffer itself is unchanged
+                return None
+            self.text = self.text[:self.cursor - 1] + self.text[self.cursor:]
+            self.cursor -= 1
+            return self._after_delete()
+        if code == KEY["DELETE"]:
+            if not self._at_end():
+                self.text = self.text[:self.cursor] + self.text[self.cursor + 1:]
+            return None
+        if code in (KEY["LEFT"], KEY["RIGHT"], KEY["END"]):
+            if shift:
+                self.reset()  # selecting: the next key may replace an unknown span
+                return None
+            if code == KEY["LEFT"]:
+                if self.cursor == 0:
+                    self.reset()
+                else:
+                    self.cursor -= 1
+                return None
+            if code == KEY["RIGHT"]:
+                if self._at_end():
+                    self.reset()  # moved into text we never saw
+                    return None
+                self.cursor += 1
+            else:
+                self.cursor = len(self.text)
+            return self._spec(self.text.rstrip()) if self._at_end() else None
         if code in RESET_KEYS:
             self.reset()
             return None
@@ -59,15 +158,16 @@ class KeyBuffer:
         ch = pair[1] if shift else pair[0]
         if caps and ch.isalpha():
             ch = ch.swapcase()
-        self.text = (self.text + ch)[-MAX_BUFFER:]
+        self._insert(ch)
+        if not self._at_end():
+            return None
         if ch == ")":
-            from .config import SPEC_AT_END
-            m = SPEC_AT_END.search(self.text)
-            if m and (not m.group(1) or m.group(1) in self.triggers()):
-                return self.text[m.start() + 1:]  # '(instruction)' or 'template(extra)'
-        idx = self.text.rfind("?")
-        if idx >= 0:
-            word = self.text[idx + 1:]
-            if word and word in self.triggers():
-                return word
-        return None
+            return self._spec(self.text)
+        if ch == " ":
+            return self._spec(self.text.rstrip())  # '?(…) ' — a space after the bracket also finishes it
+        return self._word()
+
+    def _after_delete(self):
+        if not self._at_end():
+            return None
+        return self._spec(self.text) or self._word()

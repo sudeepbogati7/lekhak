@@ -39,12 +39,12 @@ class KeyBufferTests(TempEnv):
         self.buf.feed(K["ENTER"], 1)
         self.assertEqual(self.buf.text, "")
         self.type("abc")
-        self.buf.feed(K["LEFT"], 1)
+        self.buf.feed(K["UP"], 1)  # another line: position unknown
         self.assertEqual(self.buf.text, "")
 
     def test_ctrl_combo_resets(self):
         self.type("abc")
-        self.buf.feed(K["C"], 1, ctrl=True)
+        self.buf.feed(K["V"], 1, ctrl=True)  # a paste: the text is no longer known
         self.assertEqual(self.buf.text, "")
 
     def test_key_release_and_repeat_ignored_except_repeat_chars(self):

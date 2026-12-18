@@ -88,6 +88,10 @@ hey are you free for the meeting tomorrow at 3? ?reply(say I'm busy until 5 but 
 - It runs as soon as you type the closing `)`. Instructions can be up to 300 characters, on one line.
 - Plain triggers like `?fix` wait half a second after you stop typing, so typing `(` right after one turns it
   into `?fix(…)` instead.
+- Made a typo? Fix it with Backspace, Ctrl+Backspace or the arrow keys, then go back to the end (End or →) or
+  type a space after the `)`: it runs then. Changing a trigger with Backspace (`?fix` → `?formal`) works too.
+- If it ever doesn't run (say you clicked inside the text to fix something), press **Super + Alt + W**: text
+  ending in `?(…)` is picked up from the box itself.
 
 Where it works and what it replaces:
 
