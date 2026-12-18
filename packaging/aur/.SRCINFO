@@ -17,6 +17,6 @@ pkgbase = lekhak
 	optdepends = claude-code: use your Claude subscription
 	optdepends = openai-codex: use your ChatGPT subscription via Codex
 	source = lekhak-1.0.0.tar.gz::https://github.com/sudeepbogati7/lekhak/archive/refs/tags/v1.0.0.tar.gz
-	sha256sums = f573854cd3955f88a34ec6b1fbbb9aa7baf934e41694338a0fc34840d7007ea5
+	sha256sums = 0e42f6bc4c46fbd750203b0f88b269bbf20c8f9d7132cca75120787657ce4edf
 
 pkgname = lekhak
