@@ -1,6 +1,6 @@
 # Maintainer: sudeepbogati7 <https://github.com/sudeepbogati7>
 pkgname=lekhak
-pkgver=1.0.0
+pkgver=1.1.0
 pkgrel=1
 pkgdesc="AI writing help for Omarchy: type ?fix (or ?formal, ?prompt…) anywhere to fix text in place, using Claude Code, Codex, Gemini, Groq, OpenAI or OpenRouter"
 arch=('any')
@@ -13,7 +13,7 @@ optdepends=('libsecret: store Gemini/Groq/OpenAI/OpenRouter API keys in the keyr
             'openai-codex: use your ChatGPT subscription via Codex')
 install=lekhak.install
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('0e42f6bc4c46fbd750203b0f88b269bbf20c8f9d7132cca75120787657ce4edf')
+sha256sums=('5259d3e730154f7b9f65b4dc013ff03623d23042316541a466304465205a28f0')
 
 check() {
   cd "$pkgname-$pkgver"
