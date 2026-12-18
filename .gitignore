@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+docs/
+/pkg/
+/src/
+*.pkg.tar.zst
+*.tar.gz

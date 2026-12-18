@@ -1,0 +1,12 @@
+[Unit]
+Description=Lekhak: fix text when you type ?fix, ?formal… anywhere
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=%h/.config/omarchy/plugins/sodeep.lekhak/bin/lekhak listen
+Restart=on-failure
+RestartSec=20
+
+[Install]
+WantedBy=graphical-session.target

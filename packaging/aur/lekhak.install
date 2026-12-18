@@ -1,0 +1,9 @@
+post_install() {
+  echo ">> Lekhak installed. Finish setup as your normal user (not root):"
+  echo ">>   lekhak-setup            # plugin, bar icon, Super+Alt+W, type ?fix anywhere"
+  echo ">>   lekhak-setup --no-auto  # same, without keyboard access (hotkey only)"
+}
+
+post_upgrade() {
+  echo ">> Run 'lekhak-setup' as your user to update your installed copy of Lekhak."
+}
