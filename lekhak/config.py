@@ -102,8 +102,9 @@ def save(cfg: dict) -> None:
 
 
 def find_template(cfg: dict, trigger: str):
+    want = (trigger or "").lower()
     for t in cfg.get("templates", []):
-        if t.get("trigger") == trigger:
+        if str(t.get("trigger", "")).lower() == want:
             return t
     return None
 

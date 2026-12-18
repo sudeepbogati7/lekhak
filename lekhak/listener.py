@@ -6,7 +6,9 @@ from . import keymap
 EVENT_FMT = "llHHi"
 EVENT_SIZE = struct.calcsize(EVENT_FMT)
 EV_KEY = 1
-BTN_MIN, BTN_MAX = 0x110, 0x14f  # mouse/touchpad buttons
+# Real mouse/touchpad buttons only (left, right, middle, side…). Touchpads also report BTN_TOUCH and
+# BTN_TOOL_FINGER (0x140+) whenever a finger or palm rests on them, which is not a click.
+BTN_MIN, BTN_MAX = 0x110, 0x117
 K = keymap.KEY
 
 

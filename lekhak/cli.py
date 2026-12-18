@@ -336,7 +336,7 @@ def cmd_listen(args) -> int:
         cfg = config.load()
         if not cfg.get("enabled", True) or not cfg.get("autoTrigger", True):
             return []
-        return [t["trigger"] for t in cfg.get("templates", []) if t.get("enabled", True)]
+        return [str(t["trigger"]).lower() for t in cfg.get("templates", []) if t.get("enabled", True)]
 
     cache = {"t": 0.0, "v": []}
 

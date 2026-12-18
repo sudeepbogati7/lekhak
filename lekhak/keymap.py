@@ -52,7 +52,7 @@ class KeyBuffer:
     def _spec(self, text):
         from .config import SPEC_AT_END
         m = SPEC_AT_END.search(text)
-        if m and (not m.group(1) or m.group(1) in self.triggers()):
+        if m and (not m.group(1) or m.group(1).lower() in self.triggers()):
             return text[m.start() + 1:]  # '(instruction)' or 'template(extra)'
         return None
 
@@ -60,8 +60,8 @@ class KeyBuffer:
         idx = self.text.rfind("?")
         if idx >= 0:
             word = self.text[idx + 1:]
-            if word and word in self.triggers():
-                return word
+            if word and word.lower() in self.triggers():
+                return word  # as typed ('?Fix' after a fast Shift); resolve() matches it case-insensitively
         return None
 
     def _at_end(self):
